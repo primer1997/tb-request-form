@@ -409,6 +409,7 @@ html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
             <label><input type="checkbox" value="Sputum CBNAAT" checked> Sputum CBNAAT</label>
           </div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn btn-ghost" id="rfPreview" type="button">👁️ Preview</button>
           <button class="btn btn-pri" id="rfShare" type="button">📤 Send to patient (PDF)</button>
           <button class="btn btn-gold" id="rfWhats" type="button">💬 WhatsApp</button>
           <button class="btn btn-ghost" id="rfSave" type="button">💾 Save my copy</button>
@@ -1505,6 +1506,20 @@ function referPdf(r){
     else downloadPdf(blob,fname);
   });
 }
+
+function referPreview(){
+  var r=referData(); if(!r.name){toast('⚠️ Patient name required');return;}
+  var mb=$('mback'), box=$('modalBox');
+  box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>Refer Slip Preview · पूर्वावलोकन</b><button class="btn btn-ghost" id="rfPrevClose" type="button">✕ Close</button></div>'
+    +'<div style="overflow:auto;max-height:72vh;border:1px solid #ccc;background:#fff"><div style="transform-origin:top left" id="rfPrevScale">'+referHTML(r)+'</div></div>'
+    +'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-pri" id="rfPrevSend" type="button">📤 Send to patient (PDF)</button><button class="btn btn-gold" id="rfPrevSave" type="button">💾 Save my copy</button></div>';
+  mb.style.display='flex';
+  var sc=box.querySelector('#rfPrevScale'); var w=box.clientWidth-32; var s=Math.min(1,w/794); sc.style.transform='scale('+s+')'; sc.parentElement.style.height=(sc.scrollHeight*s+4)+'px';
+  $('rfPrevClose').onclick=function(){ mb.style.display='none'; };
+  mb.onclick=function(e){ if(e.target===mb) mb.style.display='none'; };
+  $('rfPrevSend').onclick=function(){ mb.style.display='none'; loadRefer(); referSlips.push(r); saveReferStore(); renderReferList(); referPdf(r); };
+  $('rfPrevSave').onclick=function(){ loadRefer(); referSlips.push(r); saveReferStore(); renderReferList(); toast('💾 Refer slip saved'); mb.style.display='none'; };
+}
 function openRefer(){ $('homeScreen').style.display='none'; $('referScreen').style.display='block'; if(!$('rf_date').value) $('rf_date').value=new Date().toISOString().slice(0,10); renderReferList(); window.scrollTo(0,0); }
 function closeRefer(){ $('referScreen').style.display='none'; $('homeScreen').style.display='block'; }
 
@@ -1543,6 +1558,7 @@ function init(){
 
   $('referBtn').addEventListener('click', openRefer);
   $('referBack').addEventListener('click', closeRefer);
+  $('rfPreview').addEventListener('click', referPreview);
   $('rfSave').addEventListener('click', function(){ var r=referData(); if(!r.name){toast('⚠️ Patient name required');return;} loadRefer(); referSlips.push(r); saveReferStore(); renderReferList(); toast('💾 Refer slip saved · तुमची प्रत जतन झाली'); });
   $('rfShare').addEventListener('click', function(){ var r=referData(); if(!r.name){toast('⚠️ Patient name required');return;} loadRefer(); referSlips.push(r); saveReferStore(); renderReferList(); referPdf(r); });
   $('rfWhats').addEventListener('click', function(){ var r=referData(); if(!r.name){toast('⚠️ Patient name required');return;} if(r.mobile.length!==10){toast('⚠️ 10-digit mobile required');return;} loadRefer(); referSlips.push(r); saveReferStore(); renderReferList(); var msg='नमस्कार '+r.name+', आपणास X-Ray व CBNAAT तपासणीसाठी '+r.to+' येथे संदर्भित केले आहे. तपासणी: '+r.tests.join(', ')+'. कृपया हे पत्र व आधार कार्ड सोबत घेऊन जावे. — आयुष्मान आरोग्य मंदिर वडगाव गुप्ता'; window.open('https://wa.me/91'+r.mobile+'?text='+encodeURIComponent(msg),'_blank'); toast('💬 WhatsApp उघडले; PDF साठी Send बटण वापरा'); });
