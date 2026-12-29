@@ -1459,16 +1459,37 @@ function renderReferList(){
   el.querySelectorAll('[data-rf-del]').forEach(function(b){ b.onclick=function(){ referSlips=referSlips.filter(function(x){return x.id!==b.getAttribute('data-rf-del');}); saveReferStore(); renderReferList(); toast('Deleted'); }; });
 }
 function referHTML(r){
-  return '<div class="pg1" style="padding:28px;font-family:sans-serif;color:#000;background:#fff">'
-  +'<div style="text-align:center;font-weight:700;font-size:18px">आयुष्मान आरोग्य मंदिर वडगाव गुप्ता, प्रा.आ. केंद्र देहरे</div>'
-  +'<div style="text-align:center;font-weight:700;font-size:16px;margin:6px 0 14px">संदर्भ पत्र — X-Ray व CBNAAT</div>'
-  +'<p>दिनांक: <b>'+esc(r.date?fmtDate(r.date):'')+'</b></p>'
-  +'<p>प्रति, मा. वैद्यकीय अधीक्षक, <b>'+esc(r.to)+'</b>.</p>'
-  +'<p>संशयित क्षयरोग रुग्णाची तपासणी करून अहवाल द्यावा, ही विनंती.</p>'
-  +'<p>नाव: <b>'+esc(r.name)+'</b> &nbsp; वय/लिंग: <b>'+esc(r.age)+'</b> &nbsp; मोबाईल: <b>'+esc(r.mobile)+'</b></p>'
-  +'<p>गाव: <b>'+esc(r.village)+'</b> &nbsp; लक्षणे: <b>'+esc(r.sym.join(', '))+'</b></p>'
-  +'<p>तपासणी: <b>'+esc(r.tests.join(' , '))+'</b></p>'
-  +'<div style="display:flex;justify-content:space-between;margin-top:56px;text-align:center"><div>CHO</div><div>आरोग्यसेवक</div><div>आरोग्यसेविका</div></div></div>';
+  var sym = r.sym.length ? r.sym.join(', ') : '—';
+  var tests = r.tests.join('  •  ');
+  function row(k,v){ return '<tr><td style="border:1px solid #333;padding:7px 10px;width:34%;background:#eef3f7;font-weight:700">'+k+'</td><td style="border:1px solid #333;padding:7px 10px">'+v+'</td></tr>'; }
+  return '<div class="pg1" style="width:794px;padding:0;font-family:\'Noto Sans Devanagari\',sans-serif;color:#111;background:#fff">'
+  +'<div style="height:8px;background:linear-gradient(90deg,#f4932b 0 33%,#ffffff 33% 66%,#1a7a3c 66% 100%);border-bottom:1px solid #999"></div>'
+  +'<div style="padding:26px 36px 30px;border:2px solid #0b3d66;margin:14px">'
+  +'<div style="text-align:center;border-bottom:3px double #0b3d66;padding-bottom:12px">'
+  +'<div style="font-size:15px;font-weight:700;letter-spacing:.5px">महाराष्ट्र शासन</div>'
+  +'<div style="font-size:13px">सार्वजनिक आरोग्य विभाग · राष्ट्रीय क्षयरोग निर्मूलन कार्यक्रम (NTEP)</div>'
+  +'<div style="font-size:21px;font-weight:800;color:#0b3d66;margin-top:6px">आयुष्मान आरोग्य मंदिर (उपकेंद्र) वडगाव गुप्ता</div>'
+  +'<div style="font-size:13px">प्राथमिक आरोग्य केंद्र देहरे, ता. व जि. अहिल्यानगर</div></div>'
+  +'<div style="text-align:center;margin:16px 0"><span style="display:inline-block;background:#0b3d66;color:#fff;font-weight:800;font-size:17px;padding:7px 26px;border-radius:4px;letter-spacing:.5px">संदर्भ पत्र (Referral Slip)</span>'
+  +'<div style="font-size:13px;margin-top:6px">छातीचा X-Ray व थुंकी CBNAAT तपासणीसाठी</div></div>'
+  +'<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:12px"><span>जा. क्र.: AAM/WG/REF/______</span><span>दिनांक: <b>'+esc(r.date?fmtDate(r.date):'')+'</b></span></div>'
+  +'<p style="font-size:14px;line-height:1.6;margin:0 0 6px">प्रति,<br><b>मा. वैद्यकीय अधीक्षक / जिल्हा क्षयरोग अधिकारी,</b><br>'+esc(r.to)+'.</p>'
+  +'<p style="font-size:14px;line-height:1.7">महोदय, खालील संशयित क्षयरोग रुग्णास पुढील तपासणीसाठी आपणाकडे संदर्भित करण्यात येत आहे. कृपया रुग्णाची खालील तपासणी करून अहवाल देण्यात यावा, ही विनंती.</p>'
+  +'<table style="width:100%;border-collapse:collapse;font-size:14px;margin:12px 0">'
+  + row('रुग्णाचे नाव','<b>'+esc(r.name)+'</b>')
+  + row('वय / लिंग',esc(r.age))
+  + row('गाव / पत्ता',esc(r.village))
+  + row('मोबाईल क्रमांक',esc(r.mobile))
+  + row('लक्षणे',esc(sym))
+  + row('मागणी केलेली तपासणी','<b>'+esc(tests)+'</b>')
+  +'</table>'
+  +'<div style="background:#fff7e6;border:1px solid #d9a441;padding:9px 12px;font-size:13px;line-height:1.6"><b>रुग्णास सूचना:</b> हे पत्र व आधार कार्ड सोबत घेऊन जिल्हा रुग्णालय, अहिल्यानगर येथे क्षयरोग विभागात जावे. तपासणी अहवाल मिळाल्यानंतर उपकेंद्र वडगाव गुप्ता येथे दाखवावा.</div>'
+  +'<div style="display:flex;justify-content:space-between;text-align:center;margin-top:64px;font-size:13px">'
+  +'<div style="width:30%"><div style="border-top:1px solid #111;padding-top:6px"><b>समुदाय आरोग्य अधिकारी (CHO)</b><br>आयुष्मान आरोग्य मंदिर वडगाव गुप्ता</div></div>'
+  +'<div style="width:30%"><div style="border-top:1px solid #111;padding-top:6px"><b>आरोग्यसेवक</b><br>आयुष्मान आरोग्य मंदिर वडगाव गुप्ता</div></div>'
+  +'<div style="width:30%"><div style="border-top:1px solid #111;padding-top:6px"><b>आरोग्यसेविका</b><br>आयुष्मान आरोग्य मंदिर वडगाव गुप्ता</div></div></div>'
+  +'<div style="text-align:right;font-size:12px;color:#555;margin-top:22px">(शिक्का)</div>'
+  +'</div></div>';
 }
 function referPdf(r){
   var pv=$('printView'); pv.innerHTML=referHTML(r);
