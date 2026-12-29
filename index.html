@@ -307,6 +307,7 @@ html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="home-body">
       <button class="newbtn" id="newFormBtn"><span class="shine"></span>＋ New Form · नवीन अर्ज</button>
       <button class="bulkbtn" id="bulkBtn">📋 Bulk entry · एकाच वेळी अनेक रुग्ण</button>
+      <button class="bulkbtn" id="referBtn" style="margin-top:10px">🧾 Refer Slip · संदर्भ पत्र (X-Ray / CBNAAT)</button>
       <div class="search"><span class="ic">🔍</span><input id="searchBox" placeholder="Search by patient name / mobile…"></div>
       <div class="sec-cap">Saved forms · जतन केलेले अर्ज</div>
       <div id="formList"></div>
@@ -377,6 +378,45 @@ html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div class="abar" id="bulkActions" style="display:none">
     <button class="btn btn-ghost" id="bulkCancel">← Cancel</button>
     <button class="btn btn-pri" id="bulkSave">💾 Save all · सर्व जतन करा</button>
+  </div>
+
+  <!-- ============ REFER SLIP ============ -->
+  <div id="referScreen" style="display:none">
+    <div class="wiz-head"><div class="wiz-top">
+      <button class="back" id="referBack" aria-label="Back">←</button>
+      <div class="t"><b>Refer Slip</b><span>संदर्भ पत्र · X-Ray / CBNAAT</span></div>
+    </div></div>
+    <div class="wiz-body">
+      <div class="card">
+        <div class="grid2">
+          <div class="fld"><label class="lbl">Patient name * <span class="mr">रुग्णाचे नाव</span></label><input id="rf_name" placeholder="Patient name"></div>
+          <div class="fld"><label class="lbl">Age / Gender <span class="mr">वय / लिंग</span></label><input id="rf_age" placeholder="उदा. 45 / पुरुष"></div>
+          <div class="fld"><label class="lbl">Mobile (WhatsApp) <span class="mr">मोबाईल</span></label><input id="rf_mobile" inputmode="numeric" maxlength="10" placeholder="10 digits"></div>
+          <div class="fld"><label class="lbl">Village <span class="mr">गाव</span></label><input id="rf_village" placeholder="गाव"></div>
+          <div class="fld"><label class="lbl">Date <span class="mr">दिनांक</span></label><input id="rf_date" type="date"></div>
+          <div class="fld"><label class="lbl">Refer to <span class="mr">संदर्भ</span></label><input id="rf_to" value="जिल्हा रुग्णालय (Civil Hospital), अहिल्यानगर"></div>
+        </div>
+        <div class="fld"><label class="lbl">Symptoms <span class="mr">लक्षणे</span></label>
+          <div class="bk-checks" id="rf_sym">
+            <label><input type="checkbox" value="खोकला २ आठवड्यांपेक्षा जास्त" checked> खोकला</label>
+            <label><input type="checkbox" value="ताप"> ताप</label>
+            <label><input type="checkbox" value="वजन कमी"> वजन कमी</label>
+            <label><input type="checkbox" value="थुंकीत रक्त"> थुंकीत रक्त</label>
+          </div></div>
+        <div class="fld"><label class="lbl">Tests <span class="mr">तपासणी</span></label>
+          <div class="bk-checks" id="rf_tests">
+            <label><input type="checkbox" value="Chest X-Ray" checked> Chest X-Ray</label>
+            <label><input type="checkbox" value="Sputum CBNAAT" checked> Sputum CBNAAT</label>
+          </div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn btn-pri" id="rfShare" type="button">📤 Send to patient (PDF)</button>
+          <button class="btn btn-gold" id="rfWhats" type="button">💬 WhatsApp</button>
+          <button class="btn btn-ghost" id="rfSave" type="button">💾 Save my copy</button>
+        </div>
+      </div>
+      <div class="sec-cap">Saved refer slips · जतन केलेली संदर्भ पत्रे</div>
+      <div id="referList"></div>
+    </div>
   </div>
 </div>
 
@@ -1396,6 +1436,57 @@ function exportRecord(id){
   if(!rec){ toast('⚠️ Record not found'); return; }
   printRecord(rec.data);
 }
+
+/* ================= REFER SLIP ================= */
+var referSlips=[];
+function referKey(){ return 'tb_refer_slips_'+(currentUid||'local'); }
+function loadRefer(){ try{ referSlips=JSON.parse(localStorage.getItem(referKey())||'[]'); }catch(e){ referSlips=[]; } }
+function saveReferStore(){ try{ localStorage.setItem(referKey(),JSON.stringify(referSlips)); }catch(e){} }
+function referData(){
+  var sym=[],tests=[];
+  document.querySelectorAll('#rf_sym input:checked').forEach(function(c){sym.push(c.value);});
+  document.querySelectorAll('#rf_tests input:checked').forEach(function(c){tests.push(c.value);});
+  return {id:uid(),name:$('rf_name').value.trim(),age:$('rf_age').value.trim(),mobile:$('rf_mobile').value.trim(),village:$('rf_village').value.trim(),date:$('rf_date').value,to:$('rf_to').value.trim(),sym:sym,tests:tests,created:Date.now()};
+}
+function renderReferList(){
+  loadRefer();
+  var el=$('referList'); if(!el) return;
+  if(!referSlips.length){ el.innerHTML='<div style="padding:12px;color:#666">अद्याप एकही संदर्भ पत्र जतन नाही.</div>'; return; }
+  el.innerHTML=referSlips.slice().reverse().map(function(r){
+    return '<div class="card" style="margin-bottom:8px"><b>'+esc(r.name)+'</b> · '+esc(r.date||'')+'<br><span style="color:#555">'+esc(r.tests.join(', '))+' · '+esc(r.mobile)+'</span><div style="margin-top:8px;display:flex;gap:8px"><button class="btn btn-pri" data-rf-pdf="'+r.id+'">📄 PDF / Send</button><button class="btn btn-ghost" data-rf-del="'+r.id+'">🗑️</button></div></div>';
+  }).join('');
+  el.querySelectorAll('[data-rf-pdf]').forEach(function(b){ b.onclick=function(){ var r=referSlips.find(function(x){return x.id===b.getAttribute('data-rf-pdf');}); if(r) referPdf(r); }; });
+  el.querySelectorAll('[data-rf-del]').forEach(function(b){ b.onclick=function(){ referSlips=referSlips.filter(function(x){return x.id!==b.getAttribute('data-rf-del');}); saveReferStore(); renderReferList(); toast('Deleted'); }; });
+}
+function referHTML(r){
+  return '<div class="pg1" style="padding:28px;font-family:sans-serif;color:#000;background:#fff">'
+  +'<div style="text-align:center;font-weight:700;font-size:18px">आयुष्मान आरोग्य मंदिर वडगाव गुप्ता, प्रा.आ. केंद्र देहरे</div>'
+  +'<div style="text-align:center;font-weight:700;font-size:16px;margin:6px 0 14px">संदर्भ पत्र — X-Ray व CBNAAT</div>'
+  +'<p>दिनांक: <b>'+esc(r.date?fmtDate(r.date):'')+'</b></p>'
+  +'<p>प्रति, मा. वैद्यकीय अधीक्षक, <b>'+esc(r.to)+'</b>.</p>'
+  +'<p>संशयित क्षयरोग रुग्णाची तपासणी करून अहवाल द्यावा, ही विनंती.</p>'
+  +'<p>नाव: <b>'+esc(r.name)+'</b> &nbsp; वय/लिंग: <b>'+esc(r.age)+'</b> &nbsp; मोबाईल: <b>'+esc(r.mobile)+'</b></p>'
+  +'<p>गाव: <b>'+esc(r.village)+'</b> &nbsp; लक्षणे: <b>'+esc(r.sym.join(', '))+'</b></p>'
+  +'<p>तपासणी: <b>'+esc(r.tests.join(' , '))+'</b></p>'
+  +'<div style="display:flex;justify-content:space-between;margin-top:56px;text-align:center"><div>CHO</div><div>आरोग्यसेवक</div><div>आरोग्यसेविका</div></div></div>';
+}
+function referPdf(r){
+  var pv=$('printView'); pv.innerHTML=referHTML(r);
+  if(typeof html2canvas==='undefined'||typeof jspdf==='undefined'){ toast('⚠️ PDF library loading…'); return; }
+  var prev=pv.style.cssText; pv.style.cssText='display:block;position:fixed;left:-9999px;top:0;width:794px;background:#fff;color:#000';
+  html2canvas(pv.querySelector('.pg1'),{scale:2,backgroundColor:'#ffffff'}).then(function(cv){
+    pv.style.cssText=prev;
+    var pdf=new jspdf.jsPDF('p','mm','a4'); var img=cv.toDataURL('image/jpeg',0.92);
+    var h=(cv.height*190)/cv.width; pdf.addImage(img,'JPEG',10,10,190,h);
+    var fname='Refer-Slip-'+r.name.replace(/[^\w\-]+/g,'_')+'.pdf';
+    var blob=pdf.output('blob'); var file=new File([blob],fname,{type:'application/pdf'});
+    if(canNativeShare()){ navigator.share({files:[file],title:fname}).catch(function(){downloadPdf(blob,fname);}); }
+    else downloadPdf(blob,fname);
+  });
+}
+function openRefer(){ $('homeScreen').style.display='none'; $('referScreen').style.display='block'; if(!$('rf_date').value) $('rf_date').value=new Date().toISOString().slice(0,10); renderReferList(); window.scrollTo(0,0); }
+function closeRefer(){ $('referScreen').style.display='none'; $('homeScreen').style.display='block'; }
+
 /* ================= WIRING ================= */
 function init(){
   wireAuth();
@@ -1428,6 +1519,12 @@ function init(){
     var tr = b.closest('tr'); if(tr && $('bulkBody').rows.length > 1){ tr.remove(); renumberBulk(); }
     else toast('⚠️ At least one row is needed');
   });
+
+  $('referBtn').addEventListener('click', openRefer);
+  $('referBack').addEventListener('click', closeRefer);
+  $('rfSave').addEventListener('click', function(){ var r=referData(); if(!r.name){toast('⚠️ Patient name required');return;} loadRefer(); referSlips.push(r); saveReferStore(); renderReferList(); toast('💾 Refer slip saved · तुमची प्रत जतन झाली'); });
+  $('rfShare').addEventListener('click', function(){ var r=referData(); if(!r.name){toast('⚠️ Patient name required');return;} loadRefer(); referSlips.push(r); saveReferStore(); renderReferList(); referPdf(r); });
+  $('rfWhats').addEventListener('click', function(){ var r=referData(); if(!r.name){toast('⚠️ Patient name required');return;} if(r.mobile.length!==10){toast('⚠️ 10-digit mobile required');return;} loadRefer(); referSlips.push(r); saveReferStore(); renderReferList(); var msg='नमस्कार '+r.name+', आपणास X-Ray व CBNAAT तपासणीसाठी '+r.to+' येथे संदर्भित केले आहे. तपासणी: '+r.tests.join(', ')+'. कृपया हे पत्र व आधार कार्ड सोबत घेऊन जावे. — आयुष्मान आरोग्य मंदिर वडगाव गुप्ता'; window.open('https://wa.me/91'+r.mobile+'?text='+encodeURIComponent(msg),'_blank'); toast('💬 WhatsApp उघडले; PDF साठी Send बटण वापरा'); });
   $('searchBox').addEventListener('input', function(){ renderList($('searchBox').value); });
   $('wizBack').addEventListener('click', function(){
     if(curStep === 0) closeWizard(); else goStep(curStep - 1, true);
